@@ -27,7 +27,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.1</div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.2</div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
@@ -92,7 +92,7 @@ q('back').addEventListener('click',returnHome);
 q('external').addEventListener('click',()=>{if(current&&confirm('Åpne den vanlige nettadressen i et eget vindu?'))window.open(apps[current].url,'_blank','noopener,noreferrer')});
 void syncWake();
 </script>
-<script src="backup-panel.js?v=1"></script>
+<script src="backup-panel.js?v=2"></script>
 </body>
 </html>
 

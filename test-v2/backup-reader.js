@@ -41,13 +41,34 @@ async function readRecords(kind,db,F,uid){
  if(kind==='health'){const [s,p]=await Promise.all([F.getDocsFromServer(F.collection(db,'users',uid,'entries')),F.getDocFromServer(F.doc(db,'users',uid))]);const records=s.docs.map(d=>{const x=d.data();if(typeof x.type!=='string'||!x.type)throw Error('Ukjent helseregistrering.');return rec('Registreringer',d.id,x,[x.name||x.type||'Registrering',x.date].filter(Boolean).join(' · '))});if(p.exists())records.push(rec('Innstillinger','profile',p.data(),'Mål og innstillinger'));return {records}}
  throw Error('Ukjent app.');
 }
-async function getUser(auth,A){return new Promise((res,rej)=>{const unsub=A.onAuthStateChanged(auth,u=>{unsub();res(u)},e=>{unsub();rej(e)})})}
-async function prepare(kind){
+async function getUser(auth,A){await auth.authStateReady();return auth.currentUser}
+function loginError(){const e=Error('Innloggingen er ikke tilgjengelig for sikkerhetskopiering her. Koble til én gang.');e.login=true;return e}
+function askLogin(auth,A,c){
+ return new Promise(resolve=>{
+  const form=document.getElementById('login'),email=document.getElementById('email'),password=document.getElementById('password'),button=document.getElementById('submit'),message=document.getElementById('message');
+  document.getElementById('title').textContent='Koble til '+c.name.replace(/^Helgesen-/,'Helgesen ');
+  form.hidden=false;
+  form.onsubmit=async e=>{
+   e.preventDefault();if(button.disabled)return;button.disabled=true;message.textContent='Logger inn …';
+   try{
+    const result=await A.signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+    password.value='';
+    if(c.owner&&result.user.uid!==c.owner){message.textContent='Dette er ikke kontoen som tilhører appen. Kontroller e-postadressen.';return}
+    form.hidden=true;document.getElementById('title').textContent='Henter sikkerhetskopi …';resolve(result.user);
+   }catch(e){password.value='';message.textContent=e.code==='auth/network-request-failed'?'Nettverksfeil. Prøv igjen.':e.code==='auth/too-many-requests'?'For mange forsøk. Vent litt og prøv igjen.':'Innlogging mislyktes. Kontroller e-post og passord.';}
+   finally{button.disabled=false}
+  };
+ });
+}
+async function prepare(kind,interactive=false){
  const c=config[kind],base='https://www.gstatic.com/firebasejs/'+c.version+'/firebase-';
  const [A,F,P]=await Promise.all([import(base+'auth.js'),import(base+'firestore.js'),import(base+'app.js')]);
  const app=c.appName?P.initializeApp(c.firebase,c.appName):P.initializeApp(c.firebase);
- const auth=A.getAuth(app),u=await getUser(auth,A);
- if(!u||c.owner&&u.uid!==c.owner){const e=Error('Åpne appen i Appsenteret og logg inn først.');e.login=true;throw e}
+ const auth=A.getAuth(app);let u=await getUser(auth,A);
+ if(!u||c.owner&&u.uid!==c.owner){
+  if(!interactive)throw loginError();
+  u=await askLogin(auth,A,c);
+ }
  const {records,note}=await readRecords(kind,F.getFirestore(app),F,u.uid);if(auth.currentUser?.uid!==u.uid)throw Error('Kontoen er endret.');
  validateRecords(records);return {payload:{format:'helgesen-backup',version:1,app:c.name,owner:u.uid,createdAt:new Date().toISOString(),records},note};
 }
@@ -56,7 +77,7 @@ if(window.parent!==window){
  window.addEventListener('message',async function start(event){
   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='helgesen-prepare-backup'||!Object.hasOwn(config,event.data.app)||typeof event.data.nonce!=='string')return;
   window.removeEventListener('message',start);const {app,nonce}=event.data;
-  try{const {payload,note}=await prepare(app);parent.postMessage({type:'helgesen-backup-result',app,nonce,payload,note},location.origin)}
+  try{const {payload,note}=await prepare(app,event.data.interactive===true);parent.postMessage({type:'helgesen-backup-result',app,nonce,payload,note},location.origin)}
   catch(e){parent.postMessage({type:'helgesen-backup-result',app,nonce,error:e.login?e.message:e.code==='permission-denied'?'Databasen avviste tilgang. Kontroller innlogging.':e.message||'Kunne ikke hente data.',login:!!e.login},location.origin)}
  });
  parent.postMessage({type:'helgesen-backup-reader-ready'},location.origin);

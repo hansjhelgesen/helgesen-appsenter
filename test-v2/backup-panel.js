@@ -26,19 +26,20 @@ function open(){
  function cleanup(id){const job=state.jobs.get(id);if(job){clearTimeout(job.timer);job.frame.remove();state.jobs.delete(id)}}
  function refresh(){if(state.closed)return;const ready=state.files.size,pending=state.jobs.size,failed=items.length-ready-pending;status.textContent=ready===4?'Alle fire sikkerhetskopiene er klare.':pending?'Klargjør sikkerhetskopier: '+ready+' av 4 klare.':ready+' av 4 klare. Se meldingene nedenfor.';shareAll.disabled=ready!==4||state.sharing;retry.hidden=pending>0||failed<=0;retry.disabled=state.sharing;close.disabled=state.sharing}
  function setRow(id,text,kind,canLogin=false){const x=state.rows.get(id);x.msg.textContent=text;x.row.dataset.state=kind;x.login.hidden=!canLogin;x.download.hidden=kind!=='ready'}
- function run(item){
+ function run(item,interactive=false){
   if(state.closed||state.jobs.has(item.id)||state.files.has(item.id))return;
-  setRow(item.id,'Henter fra databasen …','pending');
-  const nonce=crypto.randomUUID(),frame=E('iframe');frame.hidden=true;frame.title='Sikkerhetskopileser';frame.setAttribute('aria-hidden','true');
-  const job={frame,nonce,timer:0,started:false};state.jobs.set(item.id,job);
-  frame.src='backup-reader.html?v=1';document.body.append(frame);
-  job.timer=setTimeout(()=>{if(state.closed||state.jobs.get(item.id)!==job)return;cleanup(item.id);setRow(item.id,'Tidsavbrudd. Kontroller internett og prøv igjen.','error');refresh()},60000);
+  setRow(item.id,interactive?'Koble til med den vanlige innloggingen din.':'Henter fra databasen …','pending');
+  const nonce=crypto.randomUUID(),frame=E('iframe');frame.hidden=!interactive;frame.title=interactive?'Innlogging for '+item.name:'Sikkerhetskopileser';
+  if(interactive){frame.style.cssText='display:block;width:100%;height:290px;border:0;border-radius:12px;';}else frame.setAttribute('aria-hidden','true');
+  const job={frame,nonce,timer:0,started:false,interactive};state.jobs.set(item.id,job);
+  frame.src='backup-reader.html?v=2';(interactive?state.rows.get(item.id).row:document.body).append(frame);
+  job.timer=setTimeout(()=>{if(state.closed||state.jobs.get(item.id)!==job)return;cleanup(item.id);setRow(item.id,'Tidsavbrudd. Kontroller internett og prøv igjen.','error',interactive);refresh()},interactive?300000:60000);
  }
  function receive(e){
   if(state.closed||e.origin!==location.origin)return;
   const entry=[...state.jobs].find(([,j])=>j.frame.contentWindow===e.source);if(!entry)return;
   const [id,job]=entry,item=items.find(x=>x.id===id),data=e.data;
-  if(data?.type==='helgesen-backup-reader-ready'&&!job.started){job.started=true;job.frame.contentWindow.postMessage({type:'helgesen-prepare-backup',app:id,nonce:job.nonce},location.origin);return}
+  if(data?.type==='helgesen-backup-reader-ready'&&!job.started){job.started=true;job.frame.contentWindow.postMessage({type:'helgesen-prepare-backup',app:id,nonce:job.nonce,interactive:job.interactive},location.origin);return}
   if(data?.type!=='helgesen-backup-result'||data.app!==id||data.nonce!==job.nonce)return;
   cleanup(id);
   if(data.error){setRow(id,String(data.error),'error',data.login===true);refresh();return}
@@ -56,7 +57,7 @@ function open(){
  }
  for(const item of items){
   const row=E('section');row.className='backup-row';const name=E('strong',item.name),msg=E('div','Venter …');msg.className='backup-message';const downloadBtn=E('button','Lagre / del');downloadBtn.type='button';downloadBtn.hidden=true;downloadBtn.onclick=()=>void share([state.files.get(item.id)].filter(Boolean));
-  const loginBtn=E('button','Åpne app og logg inn');loginBtn.type='button';loginBtn.hidden=true;loginBtn.onclick=()=>{if(state.sharing)return;d.close();openApp(item.id)};
+  const loginBtn=E('button','Koble til sikkerhetskopi');loginBtn.type='button';loginBtn.hidden=true;loginBtn.onclick=()=>{if(state.sharing)return;run(item,true);refresh()};
   row.append(name,msg,downloadBtn,loginBtn);list.append(row);state.rows.set(item.id,{row,msg,login:loginBtn,download:downloadBtn});
  }
  window.addEventListener('message',receive);shareAll.onclick=()=>void share(items.map(x=>state.files.get(x.id)).filter(Boolean));retry.onclick=()=>{for(const item of items)run(item);refresh()};close.onclick=()=>{if(!state.sharing)d.close()};
