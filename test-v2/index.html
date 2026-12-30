@@ -21,13 +21,14 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 #viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:#142b49;min-height:0;padding-top:env(safe-area-inset-top)}.viewer-bar{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));border-bottom:1px solid var(--line);flex:none}.return{border:1px solid #ffffff46;background:#ffffff14;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:650;white-space:nowrap}.viewer-name{font-size:14px;font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.external{border:0;background:transparent;font-size:20px;line-height:1;padding:7px 9px}.frame-wrap{flex:1;min-height:0;position:relative;background:#fff}.frame-wrap iframe{display:block;width:100%;height:100%;border:0;position:absolute;inset:0}.load-status{position:absolute;inset:0;z-index:1;display:grid;place-content:center;background:#142b49;text-align:center;gap:12px;padding:24px}.load-status p{margin:0;color:#c7d8e8;font-size:14px}.spinner{margin:auto;border:3px solid #ffffff30;border-top-color:#f79428;width:28px;height:28px;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-height:580px) and (orientation:landscape){#panel{min-height:100dvh}.tile{min-height:112px}.tile .symbol{font-size:25px}header{margin-bottom:12px}.panel-bottom{padding-top:14px}}
 
 .backup-launch{margin-top:14px;min-height:54px;background:#f79428;color:#20252c;border:1px solid #ffbf75;border-radius:15px;font-weight:700;font-size:17px;padding:12px;width:100%}
+.restore-launch{margin-top:10px;background:#2d4965;color:#fff;border-color:#59728b}.restore-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1e3958;border-bottom:1px solid var(--line);padding:8px 10px;font-size:12px;color:#c5deef}.restore-hint span{flex:1}.restore-hint button{border:1px solid #ffffff35;background:#304e6e;border-radius:8px;padding:7px 10px;font-weight:600}
 .backup-dialog{box-sizing:border-box;width:min(94vw,580px);max-width:94vw;max-height:90dvh;overflow:auto;background:#1e3958;color:#fff;border:1px solid #516b86;border-radius:19px;padding:18px;font:16px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .backup-dialog::backdrop{background:#0008}.backup-dialog h2{font-size:22px;margin:0 0 10px;line-height:1.25}.backup-status{color:#c5deef;font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}.backup-list{display:grid;gap:9px;margin:12px 0}.backup-row{border:1px solid #ffffff25;background:#142b49;border-radius:12px;padding:12px}.backup-row strong{font-size:16px}.backup-message{font-size:13px;line-height:1.45;white-space:pre-wrap;margin-top:4px;color:#c0d3e7;overflow-wrap:anywhere}.backup-row[data-state=ready] .backup-message{color:#a2e4b3}.backup-row[data-state=error] .backup-message{color:#ffb9a8}.backup-dialog button{display:block;width:100%;min-height:44px;background:#304e6e;border:1px solid #ffffff35;border-radius:9px;padding:9px;margin:8px 0;color:white;font-weight:600}.backup-dialog button.backup-primary{background:#f79428;color:#20252c}.backup-dialog button:disabled{opacity:.45;cursor:default}.backup-row button{font-size:13px;min-height:36px;margin-bottom:0}.backup-note{font-size:12px;color:#c5d4e6;line-height:1.5}
 </style>
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.3</div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.4</div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
@@ -35,13 +36,24 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
     <button type="button" class="tile health" data-app="health"><span class="symbol" aria-hidden="true">♥</span><strong>Helse og trening</strong><small>Helse og aktivitet</small></button>
   </div>
   <button id="backupAll" type="button" class="backup-launch">🛡 Sikkerhetskopier alle apper</button>
+  <button id="restoreOne" type="button" class="backup-launch restore-launch">↶ Gjenopprett sikkerhetskopi</button>
   <div class="panel-bottom">
     <label class="wake-card"><div class="wake-text"><strong>Hold skjermen våken</strong><small id="wakeStatus" role="status">Kontrollerer skjermlås …</small></div><input id="wakeToggle" class="toggle" type="checkbox" checked aria-label="Hold skjermen våken"></label>
     <p class="test-note">Separat test. Eksisterende apper og appikoner er ikke endret.</p>
   </div>
 </main>
+<dialog id="restorePicker" class="backup-dialog" aria-labelledby="restoreTitle">
+  <h2 id="restoreTitle">Gjenopprett sikkerhetskopi</h2>
+  <p class="backup-status">Velg appen du vil gjenopprette. Du velger og kontrollerer filen i appen før noe endres.</p>
+  <button type="button" data-restore="drift">Helgesen Drift</button>
+  <button type="button" data-restore="budget">Privatbudsjett</button>
+  <button type="button" data-restore="gift">Gaveoversikt</button>
+  <button type="button" data-restore="health">Helse og trening</button>
+  <button type="button" id="restoreCancel">Tilbake</button>
+</dialog>
 <section id="viewer" hidden aria-label="Valgt app">
   <div class="viewer-bar"><button class="return" id="back" type="button">‹ Appsenter</button><span class="viewer-name" id="viewerName"></span><button class="external" id="external" type="button" title="Åpne vanlig nettadresse" aria-label="Åpne vanlig nettadresse">↗</button></div>
+  <div id="restoreHint" class="restore-hint" hidden><span id="restoreStatus" role="status">Åpner sikkerhetskopi og gjenoppretting …</span><button type="button" id="restoreRetry">Åpne gjenoppretting</button></div>
   <div id="frameWrap" class="frame-wrap"><div id="loading" class="load-status"><span class="spinner" aria-hidden="true"></span><strong>Åpner appen …</strong><p>Ved behov kan du logge inn med den vanlige kontoen din.</p></div></div>
 </section>
 <script>
@@ -53,7 +65,7 @@ const apps=Object.freeze({
   health:{name:'Helgesen Helse og Trening',url:'https://hansjhelgesen.github.io/helgesen-helse-og-trening/'}
 });
 const q=id=>document.getElementById(id),panel=q('panel'),viewer=q('viewer'),frameWrap=q('frameWrap'),loading=q('loading'),toggle=q('wakeToggle'),status=q('wakeStatus');
-let current=null,frame=null,loadTimer=0,lock=null,requesting=false,wakeEpoch=0;
+let current=null,frame=null,loadTimer=0,lock=null,requesting=false,wakeEpoch=0,restoreTimer=0,restoreMode=false;
 const pref='helgesen-appsenter-test-v2-wake';
 try{toggle.checked=localStorage.getItem(pref)!=='off'}catch{}
 const wanted=()=>toggle.checked&&!current&&!document.hidden&&document.visibilityState==='visible';
@@ -71,22 +83,66 @@ async function syncWake(){
 toggle.addEventListener('change',()=>{try{localStorage.setItem(pref,toggle.checked?'on':'off')}catch{}void syncWake()});
 document.addEventListener('visibilitychange',()=>void syncWake());
 window.addEventListener('pagehide',clearWake);window.addEventListener('pageshow',()=>void syncWake());
-// No app is preloaded; this panel never reads data, passwords, or Firebase records.
-function openApp(id){
- if(current||!Object.hasOwn(apps,id))return;const chosen=apps[id];current=id;clearWake();q('viewerName').textContent=chosen.name;panel.hidden=true;viewer.hidden=false;loading.hidden=false;
+// Restore navigation opens the existing app's backup dialog only. It never selects a file or writes any records.
+const restoreButtons=Object.freeze({drift:'exportJson',budget:'backup',gift:'backupHome',health:'backupHeader'});
+const restorePaths=Object.freeze({drift:'Data → Sikkerhetskopi og eksport',budget:'Sikkerhetskopi på hovedsiden',gift:'Sikkerhetskopi på hovedsiden',health:'Sikkerhetskopi øverst'});
+function stopRestoreWait(){clearTimeout(restoreTimer);restoreTimer=0}
+function appDocument(f,id){
+ try{const doc=f.contentDocument,url=new URL(doc.URL),expected=new URL(apps[id].url);
+  if(url.origin!==expected.origin||!url.pathname.startsWith(expected.pathname))return null;return doc;
+ }catch{return null}
+}
+function tryOpenRestore(f,id){
+ const doc=appDocument(f,id);if(!doc)return false;
+ if(doc.querySelector('dialog.hbackup[open]'))return true;
+ const w=f.contentWindow,b=doc.getElementById(restoreButtons[id]),shown=e=>!!e&&!e.hidden&&!e.closest('[hidden]')&&w.getComputedStyle(e).display!=='none';
+ if(!w.HelgesenBackup||!b||b.disabled||typeof b.onclick!=='function')return false;
+ if(id==='drift'){
+  if(w.__helgesenDataReady!==true||w.__helgesenSyncLoggedIn?.()!==true||typeof w.openDriftBackup!=='function')return false;
+ }else{
+  if(!shown(b)||!shown(doc.getElementById('home')))return false;
+  if(id!=='gift'&&shown(doc.getElementById('login')))return false;
+ }
+ b.click();
+ return !!doc.querySelector('dialog.hbackup[open]');
+}
+function waitForRestore(){
+ stopRestoreWait();if(!current||!frame||!restoreMode)return;
+ const f=frame,id=current;const until=Date.now()+120000;q('restoreHint').hidden=false;
+ q('restoreStatus').textContent='Venter på appen. Logg inn ved behov.';
+ function tick(){
+  if(frame!==f||current!==id||!restoreMode)return;
+  try{if(tryOpenRestore(f,id)){q('restoreHint').hidden=true;stopRestoreWait();return}}catch{}
+  if(Date.now()>=until){q('restoreStatus').textContent='Åpne '+restorePaths[id]+' eller prøv knappen igjen.';return}
+  restoreTimer=setTimeout(tick,500);
+ }
+ tick();
+}
+function openApp(id,restore=false){
+ if(current||!Object.hasOwn(apps,id))return;const chosen=apps[id];current=id;restoreMode=restore;q('restoreHint').hidden=!restore;clearWake();q('viewerName').textContent=chosen.name;panel.hidden=true;viewer.hidden=false;loading.hidden=false;
  const f=document.createElement('iframe');f.title=chosen.name;f.setAttribute('allow','geolocation; camera; clipboard-write; web-share; screen-wake-lock');f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');frame=f;
  f.addEventListener('load',()=>{if(frame===f){clearTimeout(loadTimer);loading.hidden=true}});
  f.src=chosen.url;frameWrap.append(f);
  loadTimer=setTimeout(()=>{if(frame===f){loading.hidden=true}},12000);
- q('back').focus({preventScroll:true});
+ q('back').focus({preventScroll:true});if(restore)waitForRestore();
 }
 function returnHome(){
  if(!current)return;
+ // Do not unload the app during its own backup/restore operation.
+ if(frame&&appDocument(frame,current)?.querySelector('dialog.hbackup[open] > button:disabled')){
+  q('restoreHint').hidden=false;q('restoreStatus').textContent='Vent til sikkerhetskopiering eller gjenoppretting er ferdig.';return;
+ }
+ stopRestoreWait();restoreMode=false;q('restoreHint').hidden=true;
  const previous=current;current=null;clearTimeout(loadTimer);
  if(frame){frame.remove();frame=null}
  viewer.hidden=true;panel.hidden=false;document.querySelector('[data-app="'+previous+'"]').focus({preventScroll:true});void syncWake()
 }
 for(const b of panel.querySelectorAll('[data-app]'))b.addEventListener('click',()=>openApp(b.dataset.app));
+q('backupAll').addEventListener('click',()=>{if(q('restorePicker').open)q('restorePicker').close()});
+q('restoreOne').addEventListener('click',()=>q('restorePicker').showModal());
+q('restoreCancel').addEventListener('click',()=>q('restorePicker').close());
+for(const b of q('restorePicker').querySelectorAll('[data-restore]'))b.addEventListener('click',()=>{q('restorePicker').close();openApp(b.dataset.restore,true)});
+q('restoreRetry').addEventListener('click',()=>{if(current){restoreMode=true;waitForRestore()}});
 q('back').addEventListener('click',returnHome);
 q('external').addEventListener('click',()=>{if(current&&confirm('Åpne den vanlige nettadressen i et eget vindu?'))window.open(apps[current].url,'_blank','noopener,noreferrer')});
 void syncWake();
