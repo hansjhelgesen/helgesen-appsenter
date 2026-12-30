@@ -27,7 +27,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.2</div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.3</div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
@@ -82,7 +82,6 @@ function openApp(id){
 }
 function returnHome(){
  if(!current)return;
- if(!confirm('Tilbake til Appsenter? Lagre eventuelle endringer i appen først.'))return;
  const previous=current;current=null;clearTimeout(loadTimer);
  if(frame){frame.remove();frame=null}
  viewer.hidden=true;panel.hidden=false;document.querySelector('[data-app="'+previous+'"]').focus({preventScroll:true});void syncWake()
