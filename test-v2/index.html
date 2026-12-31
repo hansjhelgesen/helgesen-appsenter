@@ -29,7 +29,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:18px}.header-conte
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="header-content"><h1>Helgesen Appsenter</h1><div class="header-sub"><div class="version">Testversjon 2.7</div><button id="restoreOne" type="button" class="restore-launch" aria-label="Gjenopprett sikkerhetskopi"><span aria-hidden="true">↶</span> Gjenopprett</button></div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="header-content"><h1>Helgesen Appsenter</h1><div class="header-sub"><div class="version">Testversjon 2.8</div><button id="restoreOne" type="button" class="restore-launch" aria-label="Gjenopprett sikkerhetskopi"><span aria-hidden="true">↶</span> Gjenopprett</button></div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
@@ -165,13 +165,13 @@ function returnHome(){
  viewer.hidden=true;panel.hidden=false;document.querySelector('[data-app="'+previous+'"]').focus({preventScroll:true});void syncWake()
 }
 for(const b of panel.querySelectorAll('[data-app]'))b.addEventListener('click',()=>openApp(b.dataset.app));
-// Apple-supported Shortcuts URL; no Tripletex login or data is handled here.
+// Direct Tripletex URL tested on the user's iPhone; no login or data is handled here.
 function tripletexIsAppleMobile(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||(/Macintosh/i.test(n.userAgent||'')&&Number(n.maxTouchPoints)>1)}
 const tripletexLink=q('tripletexLaunch');
 if(tripletexIsAppleMobile(navigator)){
- tripletexLink.href='shortcuts://run-shortcut?name='+encodeURIComponent('Åpne Tripletex');
+ tripletexLink.href='tripletex://';
  tripletexLink.removeAttribute('target');
- tripletexLink.title='Åpner den installerte Tripletex-appen via snarveien Åpne Tripletex';
+ tripletexLink.title='Åpner den installerte Tripletex-appen direkte';
 }
 q('backupAll').addEventListener('click',()=>{if(q('restorePicker').open)q('restorePicker').close()});
 q('restoreOne').addEventListener('click',()=>q('restorePicker').showModal());
