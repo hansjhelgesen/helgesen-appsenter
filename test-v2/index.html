@@ -28,7 +28,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.4</div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.5</div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
@@ -65,7 +65,8 @@ const apps=Object.freeze({
   health:{name:'Helgesen Helse og Trening',url:'https://hansjhelgesen.github.io/helgesen-helse-og-trening/'}
 });
 const q=id=>document.getElementById(id),panel=q('panel'),viewer=q('viewer'),frameWrap=q('frameWrap'),loading=q('loading'),toggle=q('wakeToggle'),status=q('wakeStatus');
-let current=null,frame=null,loadTimer=0,lock=null,requesting=false,wakeEpoch=0,restoreTimer=0,restoreMode=false;
+let current=null,frame=null,loadTimer=0,lock=null,requesting=false,wakeEpoch=0,restoreTimer=0,restoreMode=false,backgrounded=document.hidden;
+const parkedFrames=new Map();
 const pref='helgesen-appsenter-test-v2-wake';
 try{toggle.checked=localStorage.getItem(pref)!=='off'}catch{}
 const wanted=()=>toggle.checked&&!current&&!document.hidden&&document.visibilityState==='visible';
@@ -81,8 +82,16 @@ async function syncWake(){
  finally{requesting=false;status.textContent=label();if(epoch!==wakeEpoch&&wanted())void syncWake()}
 }
 toggle.addEventListener('change',()=>{try{localStorage.setItem(pref,toggle.checked?'on':'off')}catch{}void syncWake()});
-document.addEventListener('visibilitychange',()=>void syncWake());
-window.addEventListener('pagehide',clearWake);window.addEventListener('pageshow',()=>void syncWake());
+// Observe actual parent-app background/foreground transitions, not taps or iframe focus.
+function resumeAppsenter(force=false){
+ if(document.hidden||document.visibilityState!=='visible')return;
+ if(backgrounded||force){backgrounded=false;parkCurrentApp();if(q('restorePicker').open)q('restorePicker').close()}
+ void syncWake();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){backgrounded=true;clearWake()}else resumeAppsenter()});
+window.addEventListener('pagehide',()=>{backgrounded=true;clearWake()});
+window.addEventListener('pageshow',event=>resumeAppsenter(event.persisted===true));
+window.addEventListener('focus',()=>{if(backgrounded)resumeAppsenter()});
 // Restore navigation opens the existing app's backup dialog only. It never selects a file or writes any records.
 const restoreButtons=Object.freeze({drift:'exportJson',budget:'backup',gift:'backupHome',health:'backupHeader'});
 const restorePaths=Object.freeze({drift:'Data → Sikkerhetskopi og eksport',budget:'Sikkerhetskopi på hovedsiden',gift:'Sikkerhetskopi på hovedsiden',health:'Sikkerhetskopi øverst'});
@@ -95,6 +104,7 @@ function appDocument(f,id){
 function tryOpenRestore(f,id){
  const doc=appDocument(f,id);if(!doc)return false;
  if(doc.querySelector('dialog.hbackup[open]'))return true;
+ if(doc.querySelector('dialog[open]'))return false;
  const w=f.contentWindow,b=doc.getElementById(restoreButtons[id]),shown=e=>!!e&&!e.hidden&&!e.closest('[hidden]')&&w.getComputedStyle(e).display!=='none';
  if(!w.HelgesenBackup||!b||b.disabled||typeof b.onclick!=='function')return false;
  if(id==='drift'){
@@ -119,12 +129,28 @@ function waitForRestore(){
  tick();
 }
 function openApp(id,restore=false){
- if(current||!Object.hasOwn(apps,id))return;const chosen=apps[id];current=id;restoreMode=restore;q('restoreHint').hidden=!restore;clearWake();q('viewerName').textContent=chosen.name;panel.hidden=true;viewer.hidden=false;loading.hidden=false;
- const f=document.createElement('iframe');f.title=chosen.name;f.setAttribute('allow','geolocation; camera; clipboard-write; web-share; screen-wake-lock');f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');frame=f;
- f.addEventListener('load',()=>{if(frame===f){clearTimeout(loadTimer);loading.hidden=true}});
- f.src=chosen.url;frameWrap.append(f);
- loadTimer=setTimeout(()=>{if(frame===f){loading.hidden=true}},12000);
- q('back').focus({preventScroll:true});if(restore)waitForRestore();
+ if(current||!Object.hasOwn(apps,id))return;
+ const chosen=apps[id],parked=parkedFrames.get(id);parkedFrames.delete(id);
+ current=id;restoreMode=restore||!!parked?.restoreMode;
+ q('restoreHint').hidden=!restoreMode;clearWake();q('viewerName').textContent=chosen.name;panel.hidden=true;viewer.hidden=false;
+ let f=parked?.frame;
+ if(!f){
+  f=document.createElement('iframe');f.title=chosen.name;f.setAttribute('allow','geolocation; camera; clipboard-write; web-share; screen-wake-lock');f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+  f.addEventListener('load',()=>{f.dataset.loaded='true';if(frame===f){clearTimeout(loadTimer);loading.hidden=true}});
+  frame=f;f.src=chosen.url;frameWrap.append(f);
+ }else{frame=f;f.hidden=false}
+ loading.hidden=f.dataset.loaded==='true';
+ clearTimeout(loadTimer);if(!loading.hidden)loadTimer=setTimeout(()=>{if(frame===f){loading.hidden=true}},12000);
+ q('back').focus({preventScroll:true});if(restoreMode)waitForRestore();
+}
+function parkCurrentApp(){
+ if(!current||!frame)return;
+ // Keep the existing restore/share flow visible instead of interrupting a file selection or write.
+ if(appDocument(frame,current)?.querySelector('dialog.hbackup[open]'))return;
+ const previous=current;parkedFrames.set(previous,{frame,restoreMode});
+ frame.hidden=true;frame=null;current=null;stopRestoreWait();restoreMode=false;clearTimeout(loadTimer);
+ loading.hidden=true;q('restoreHint').hidden=true;viewer.hidden=true;panel.hidden=false;
+ // The iframe remains connected: the existing app keeps its state and any pending local save.
 }
 function returnHome(){
  if(!current)return;
