@@ -21,6 +21,7 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 #viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:#142b49;min-height:0;padding-top:env(safe-area-inset-top)}.viewer-bar{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));border-bottom:1px solid var(--line);flex:none}.return{border:1px solid #ffffff46;background:#ffffff14;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:650;white-space:nowrap}.viewer-name{font-size:14px;font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.external{border:0;background:transparent;font-size:20px;line-height:1;padding:7px 9px}.frame-wrap{flex:1;min-height:0;position:relative;background:#fff}.frame-wrap iframe{display:block;width:100%;height:100%;border:0;position:absolute;inset:0}.load-status{position:absolute;inset:0;z-index:1;display:grid;place-content:center;background:#142b49;text-align:center;gap:12px;padding:24px}.load-status p{margin:0;color:#c7d8e8;font-size:14px}.spinner{margin:auto;border:3px solid #ffffff30;border-top-color:#f79428;width:28px;height:28px;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-height:580px) and (orientation:landscape){#panel{min-height:100dvh}.tile{min-height:112px}.tile .symbol{font-size:25px}header{margin-bottom:12px}.panel-bottom{padding-top:14px}}
 
 .backup-launch{margin-top:14px;min-height:54px;background:#f79428;color:#20252c;border:1px solid #ffbf75;border-radius:15px;font-weight:700;font-size:17px;padding:12px;width:100%}
+.tripletex-launch{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;margin-top:14px;min-height:54px;padding:12px;background:#e7eef5;color:#142b49;border:1px solid #c2d3e3;border-radius:15px;font-size:17px;font-weight:700;text-align:center;-webkit-tap-highlight-color:transparent}.tripletex-launch:focus-visible{outline:3px solid #ffd28b;outline-offset:3px}.tripletex-launch:active{filter:brightness(.94)}
 .restore-launch{margin-top:10px;background:#2d4965;color:#fff;border-color:#59728b}.restore-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1e3958;border-bottom:1px solid var(--line);padding:8px 10px;font-size:12px;color:#c5deef}.restore-hint span{flex:1}.restore-hint button{border:1px solid #ffffff35;background:#304e6e;border-radius:8px;padding:7px 10px;font-weight:600}
 .backup-dialog{box-sizing:border-box;width:min(94vw,580px);max-width:94vw;max-height:90dvh;overflow:auto;background:#1e3958;color:#fff;border:1px solid #516b86;border-radius:19px;padding:18px;font:16px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .backup-dialog::backdrop{background:#0008}.backup-dialog h2{font-size:22px;margin:0 0 10px;line-height:1.25}.backup-status{color:#c5deef;font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}.backup-list{display:grid;gap:9px;margin:12px 0}.backup-row{border:1px solid #ffffff25;background:#142b49;border-radius:12px;padding:12px}.backup-row strong{font-size:16px}.backup-message{font-size:13px;line-height:1.45;white-space:pre-wrap;margin-top:4px;color:#c0d3e7;overflow-wrap:anywhere}.backup-row[data-state=ready] .backup-message{color:#a2e4b3}.backup-row[data-state=error] .backup-message{color:#ffb9a8}.backup-dialog button{display:block;width:100%;min-height:44px;background:#304e6e;border:1px solid #ffffff35;border-radius:9px;padding:9px;margin:8px 0;color:white;font-weight:600}.backup-dialog button.backup-primary{background:#f79428;color:#20252c}.backup-dialog button:disabled{opacity:.45;cursor:default}.backup-row button{font-size:13px;min-height:36px;margin-bottom:0}.backup-note{font-size:12px;color:#c5d4e6;line-height:1.5}
@@ -28,13 +29,14 @@ header{display:flex;align-items:center;gap:13px;margin-bottom:28px}.logo{flex:no
 </head>
 <body>
 <main id="panel">
-  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.5</div></div></header>
+  <header><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Helgesen Appsenter</h1><div class="version">Testversjon 2.6</div></div></header>
   <div class="grid" aria-label="Velg app">
     <button type="button" class="tile drift" data-app="drift"><span class="symbol" aria-hidden="true">⚒</span><strong>Helgesen Drift</strong><small>Timer og oppdrag</small></button>
     <button type="button" class="tile budget" data-app="budget"><span class="symbol" aria-hidden="true">▤</span><strong>Privatbudsjett</strong><small>Økonomi</small></button>
     <button type="button" class="tile gift" data-app="gift"><span class="symbol" aria-hidden="true">🎁</span><strong>Gaveoversikt</strong><small>Gaver og budsjett</small></button>
     <button type="button" class="tile health" data-app="health"><span class="symbol" aria-hidden="true">♥</span><strong>Helse og trening</strong><small>Helse og aktivitet</small></button>
   </div>
+  <a id="tripletexLaunch" class="tripletex-launch" href="https://www.tripletex.no/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▤</span> Tripletex <span aria-hidden="true">↗</span></a>
   <button id="backupAll" type="button" class="backup-launch">🛡 Sikkerhetskopier alle apper</button>
   <button id="restoreOne" type="button" class="backup-launch restore-launch">↶ Gjenopprett sikkerhetskopi</button>
   <div class="panel-bottom">
@@ -164,6 +166,14 @@ function returnHome(){
  viewer.hidden=true;panel.hidden=false;document.querySelector('[data-app="'+previous+'"]').focus({preventScroll:true});void syncWake()
 }
 for(const b of panel.querySelectorAll('[data-app]'))b.addEventListener('click',()=>openApp(b.dataset.app));
+// Apple-supported Shortcuts URL; no Tripletex login or data is handled here.
+function tripletexIsAppleMobile(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||(/Macintosh/i.test(n.userAgent||'')&&Number(n.maxTouchPoints)>1)}
+const tripletexLink=q('tripletexLaunch');
+if(tripletexIsAppleMobile(navigator)){
+ tripletexLink.href='shortcuts://run-shortcut?name='+encodeURIComponent('Åpne Tripletex');
+ tripletexLink.removeAttribute('target');
+ tripletexLink.title='Åpner den installerte Tripletex-appen via snarveien Åpne Tripletex';
+}
 q('backupAll').addEventListener('click',()=>{if(q('restorePicker').open)q('restorePicker').close()});
 q('restoreOne').addEventListener('click',()=>q('restorePicker').showModal());
 q('restoreCancel').addEventListener('click',()=>q('restorePicker').close());
