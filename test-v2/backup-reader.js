@@ -6,9 +6,9 @@ const config={
  health:{name:'Helgesen-Helse-og-Trening',version:'10.14.1',owner:'yaOtnuQySaYMcDAauWP6REyTodl1',firebase:{apiKey:'AIzaSyDLJYz8eumcYqsx5QxjNmYg9E8vvURZo2o',authDomain:'helgesen-helse-og-trening.firebaseapp.com',projectId:'helgesen-helse-og-trening',storageBucket:'helgesen-helse-og-trening.firebasestorage.app',messagingSenderId:'235561174348',appId:'1:235561174348:web:2b0a308f30f958f53d3be9'}}
 };
 const rec=(group,id,data,label)=>({group,id,data,label:String(label||id)});
-const names={clients:'Kunder',entries:'Timer',trips:'Kjørebok',projects:'Prosjekter',products:'Produkter',calendar:'Kalender',delivery_customer:'Leveringskunder',delivery:'Vareleveringer'};
+const names={clients:'Kunder',entries:'Timer',trips:'Kjørebok',projects:'Prosjekter',products:'Produkter',snowGroups:'Brøytegrupper',calendar:'Kalender',delivery_customer:'Leveringskunder',delivery:'Vareleveringer'};
 const kinds=Object.keys(names);
-const modeSet=['exact','5','15','up15','min15'];
+const modeSet=['exact','5','15','up15','min15','min15up5'];
 const safeId=id=>typeof id==='string'&&id.length>0&&id.length<=1000&&!id.includes('/')&&!['.','..','__proto__','constructor','prototype'].includes(id);
 function canonical(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}'}
 const same=(a,b)=>a===undefined||b===undefined?a===b:canonical(a)===canonical(b);
@@ -23,7 +23,7 @@ async function driftRecords(db,F,uid){
  for(const s of snap.docs){const x=s.data();if(x.deleted)continue;if(!kinds.includes(x.kind)||!safeId(x.id)||x.value?.id!==x.id||s.id!==x.kind+'_'+x.id)throw Error('Ukjent registrering i Drift.');const v=x.value;records.push(rec(names[x.kind],s.id,{kind:x.kind,id:x.id,value:v},[v.name||v.client||v.title||v.product||v.from||x.id,v.date].filter(Boolean).join(' · ')))}
  const cloud=new Map(records.map(r=>[r.id,r.data.value])),local=await readLocal('helgesen-drift-web','state','main');
  if(local&&(local.syncAccount&&local.syncAccount!==uid||Object.keys(local.syncOutbox||{}).length))throw Error('Åpne Drift og vent på synkronisering.');
- if(local)for(const kind of kinds.slice(0,5))for(const x of local[kind]||[])if(!same(x,cloud.get(kind+'_'+x.id)))throw Error('Drift har lokale endringer som ikke er synkronisert.');
+ if(local)for(const kind of kinds.slice(0,6))for(const x of local[kind]||[])if(!same(x,cloud.get(kind+'_'+x.id)))throw Error('Drift har lokale endringer som ikke er synkronisert.');
  const deliveries=(await readLocal('helgesen-delivery-test','deliveries')).filter(x=>x.owner===uid);
  for(const x of deliveries)if(x.template?x._customerSync!=='clean'||x._customerDeleted:x._deliverySync!=='clean'||x._deliveryDeleted)throw Error('Åpne Varelevering og vent til Leveranser synkronisert.');
  let images=0;

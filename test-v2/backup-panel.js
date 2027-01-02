@@ -32,7 +32,7 @@ function open(){
   const nonce=crypto.randomUUID(),frame=E('iframe');frame.hidden=!interactive;frame.title=interactive?'Innlogging for '+item.name:'Sikkerhetskopileser';
   if(interactive){frame.style.cssText='display:block;width:100%;height:290px;border:0;border-radius:12px;';}else frame.setAttribute('aria-hidden','true');
   const job={frame,nonce,timer:0,started:false,interactive};state.jobs.set(item.id,job);
-  frame.src='backup-reader.html?v=2';(interactive?state.rows.get(item.id).row:document.body).append(frame);
+  frame.src='backup-reader.html?v=3';(interactive?state.rows.get(item.id).row:document.body).append(frame);
   job.timer=setTimeout(()=>{if(state.closed||state.jobs.get(item.id)!==job)return;cleanup(item.id);setRow(item.id,'Tidsavbrudd. Kontroller internett og prøv igjen.','error',interactive);refresh()},interactive?300000:60000);
  }
  function receive(e){
